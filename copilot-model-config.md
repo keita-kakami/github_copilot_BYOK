@@ -1,7 +1,26 @@
-# GitHub Copilot に Vertex AI の Claude Fable 5 を BYOK 登録する手順
+# GitHub Copilot に Vertex AI の Claude モデルを BYOK 登録する手順
 
-ローカルプロキシ（`vertex-proxy.mjs`）経由で、Vertex AI 上の `claude-fable-5` を
-GitHub Copilot Chat の BYOK モデルとして使うための設定です。
+ローカルプロキシ（`vertex-proxy.mjs`）経由で、Vertex AI 上の Claude モデルを
+GitHub Copilot Chat の BYOK モデルとして使うための設定です。プロキシは model 汎用のため、
+同じプロキシで複数モデルを同時に登録できます。現在登録しているモデル:
+
+| Vertex Model ID          | 表示名                     | vision |
+| ------------------------ | -------------------------- | ------ |
+| `claude-fable-5`         | Claude Fable 5 (Vertex)    | 不明（false 扱い） |
+| `claude-opus-4-8`        | Claude Opus 4.8 (Vertex)   | true   |
+| `claude-sonnet-5`        | Claude Sonnet 5 (Vertex)   | true   |
+| `claude-haiku-4-5`       | Claude Haiku 4.5 (Vertex)  | true   |
+
+4モデルとも `curl` で直接 `rawPredict` を叩いて実応答を確認済みです（2026-07-17 時点、
+プロジェクト `tmc-prj-workanalysis-prod`）。組織のパートナーモデルポリシーが変わると
+使えなくなる可能性があるため、エラーになった場合は該当モデルを `chatLanguageModels.json`
+から削除するか、GCP 管理者にモデル有効化を依頼してください。
+
+> **ハマりどころ**: Haiku の Vertex 上の ID は `claude-haiku-4-5`（日付サフィックス無し）です。
+> Anthropic の直接 API でよく使われる `claude-haiku-4-5-20251001` 形式を Vertex にそのまま
+> 使うと **404** になります（Vertex 側が内部的に `-20251001` 版へ解決するだけで、外向けの
+> Model ID には付けません）。他のモデルも Vertex 側の実際の公開名と直接 API の名前が
+> 異なる場合があるので、新しいモデルを追加する際は必ず実送信で確認してください。
 
 > **本書は VS Code の Copilot Chat（UI）から使う手順**です。
 > コード（Copilot SDK）から BYOK モデルを使う場合は [`copilot-sdk-byok.md`](./copilot-sdk-byok.md) を参照してください。
@@ -19,7 +38,17 @@ GitHub Copilot Chat の BYOK モデルとして使うための設定です。
 
   Copilot を使う間はプロキシを起動したままにしてください（別ターミナル推奨）。
 
-## 手順（VS Code UI）
+## 手順（推奨: インストーラスクリプト）
+
+このリポジトリ配下で実行するだけで、上記4モデルすべてが正しいスキーマで登録されます
+（既存の他ベンダー設定は壊しません。詳細は「[他の PC への展開](#他の-pc-への展開)」参照）:
+
+```bash
+node install-vscode-model.mjs
+# or: npm run install-model
+```
+
+## 手順（VS Code UI で1件ずつ追加する場合）
 
 1. Copilot Chat のモデルピッカー（入力欄のモデル名部分）を開き、**「Manage Models…」/ ⚙️（歯車）** を選択。
 2. **「Add Models」→「Custom Endpoint」** を選択。
@@ -27,13 +56,14 @@ GitHub Copilot Chat の BYOK モデルとして使うための設定です。
 4. 次を入力:
    - **URL**: `http://127.0.0.1:8787/v1/messages`
    - **API key**: 任意のダミー文字列（例 `local`）。プロキシ側で無視されるが、欄が必須。
-   - **Model ID**: `claude-fable-5`
-   - **Model name（表示名）**: `Claude Fable 5 (Vertex)` など任意
-5. 保存すると、モデルピッカーに `Claude Fable 5 (Vertex)` が現れます。選択してチャットで送信。
+   - **Model ID**: 上表の Vertex Model ID（例 `claude-opus-4-8`）
+   - **Model name（表示名）**: 上表の表示名など任意
+5. 保存すると、モデルピッカーに追加したモデルが現れます。選択してチャットで送信。
+6. 同じ Custom Endpoint グループに複数モデルを追加できます（手順4〜5を繰り返す）。
 
 ## 手順（設定ファイル直編集の場合）
 
-UI の代わりに `chatLanguageModels.json` に直接書くこともできます。
+UI やインストーラの代わりに `chatLanguageModels.json` に直接書くこともできます。
 コマンドパレット（`Cmd+Shift+P`）→ **「Open User Configuration (chatLanguageModels.json)」** を開き、
 **配列のトップレベルに** 以下のエントリを追加します（copilot-chat v0.57 で検証済みのスキーマ）:
 
@@ -52,6 +82,36 @@ UI の代わりに `chatLanguageModels.json` に直接書くこともできま�
         "apiType": "messages",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000
+      },
+      {
+        "id": "claude-opus-4-8",
+        "name": "Claude Opus 4.8 (Vertex)",
+        "url": "http://127.0.0.1:8787/v1/messages",
+        "apiType": "messages",
+        "toolCalling": true,
+        "vision": true,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000
+      },
+      {
+        "id": "claude-sonnet-5",
+        "name": "Claude Sonnet 5 (Vertex)",
+        "url": "http://127.0.0.1:8787/v1/messages",
+        "apiType": "messages",
+        "toolCalling": true,
+        "vision": true,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000
+      },
+      {
+        "id": "claude-haiku-4-5",
+        "name": "Claude Haiku 4.5 (Vertex)",
+        "url": "http://127.0.0.1:8787/v1/messages",
+        "apiType": "messages",
+        "toolCalling": true,
+        "vision": true,
         "contextWindow": 1000000,
         "maxOutputTokens": 64000
       }
@@ -83,13 +143,18 @@ UI の代わりに `chatLanguageModels.json` に直接書くこともできま�
 
 ## 動作確認
 
-- Copilot Chat で `Claude Fable 5 (Vertex)` を選択 → 「Say hello in Japanese」等を送信。
+- Copilot Chat でモデルを選択 → 「Say hello in Japanese」等を送信。
 - ストリーミングで応答が表示されれば成功。
 - 同時に `proxy.log`（または起動ターミナル）に次のような1行が出ます:
 
   ```
   [proxy] POST /v1/messages model=claude-fable-5 stream=true -> 200
   ```
+
+  `model=` の値がモデルごとに変わることを確認してください
+  （`claude-opus-4-8` / `claude-sonnet-5` / `claude-haiku-4-5`）。
+  Vertex 側にそのモデルが存在しない場合はここで 4xx/5xx が返ります
+  （「トラブルシューティング」参照）。
 
 ## 他の PC への展開
 
@@ -123,21 +188,29 @@ UI の代わりに `chatLanguageModels.json` に直接書くこともできま�
    # or: npm run install-model
    ```
    実行すると `chatLanguageModels.json` に `customendpoint / Vertex Proxy` エントリが
-   追加（または更新）されます。他ベンダーの既存エントリはそのまま残ります。
+   追加（または更新）され、上表の4モデルがまとめて登録されます。他ベンダーの既存エントリは
+   そのまま残ります。
 5. **プロキシを起動**（別ターミナルで起動したままにする）
    ```bash
    ./start-proxy.sh
    ```
-6. VS Code で **「Developer: Reload Window」** を実行 → モデルピッカーに
-   `Claude Fable 5 (Vertex)` が表示されます。
+6. VS Code で **「Developer: Reload Window」** を実行 → モデルピッカーに4モデルが表示されます。
+   各モデルで実際にメッセージを送って応答を確認してください。
 
 ### インストーラのカスタマイズ
 
-環境変数でプロキシの URL やモデル情報を変更できます（例: ポートを変えている場合）:
+プロキシの URL を変えている場合（例: ポート変更時）:
 
 ```bash
-PROXY_URL=http://127.0.0.1:8888 MODEL_ID=claude-opus-4-8 \
-  MODEL_NAME="Claude Opus (Vertex)" node install-vscode-model.mjs
+PROXY_URL=http://127.0.0.1:8888 node install-vscode-model.mjs
+```
+
+登録するモデル一覧そのものを変えたい場合は `MODELS` に JSON 配列を渡します
+（`install-vscode-model.mjs` 冒頭の `DEFAULT_MODELS` を直接編集しても構いません）:
+
+```bash
+MODELS='[{"id":"claude-opus-4-8","name":"Opus (Vertex)","contextWindow":1000000,"maxOutputTokens":64000,"vision":true,"toolCalling":true}]' \
+  node install-vscode-model.mjs
 ```
 
 VS Code の User ディレクトリは OS ごとに自動判定されます
@@ -158,7 +231,8 @@ Windows: `%APPDATA%\Code\User`、Linux: `~/.config/Code/User`）。
 
 ## 補足
 
-- プロキシは model 汎用です。`claude-opus-4-8` 等を使いたい場合は、Copilot 側で Model ID を
-  変えたエントリを追加するだけ（プロキシの変更不要。組織ポリシーで許可されている前提）。
+- プロキシは model 汎用です。新しいモデルを追加したい場合は `install-vscode-model.mjs` の
+  `DEFAULT_MODELS` に1件足して再実行するだけ（プロキシの変更不要。Vertex 側にそのモデルが
+  存在し、組織ポリシーで許可されている前提）。
 - 個人PCでの利用を想定しユーザー認証（`gcloud auth login`）を使用。チーム共有ならサービス
   アカウント化（`gcloud auth activate-service-account`）が望ましい。
