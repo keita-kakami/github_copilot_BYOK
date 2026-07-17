@@ -1,0 +1,16 @@
+{
+    "anthropic_version": "vertex-2023-10-16",
+    "stream": false,
+    "max_tokens": 12800,
+    "messages": [
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "text",
+                    "text": "You are a document entity extraction specialist. Given a document, your task is to extract the text value of the following entities:\n{\n\t\"amount_paid_since_last_invoice\": \"\",\n\t\"carrier\": \"\",\n\t\"currency\": \"\",\n\t\"currency_exchange_rate\": \"\",\n\t\"delivery_date\": \"\",\n\t\"due_date\": \"\",\n\t\"freight_amount\": \"\",\n\t\"invoice_date\": \"\",\n\t\"invoice_id\": \"\",\n\t\"line_items\": [\n\t\t{\n\t\t\t\"amount\": \"\",\n\t\t\t\"description\": \"\",\n\t\t\t\"product_code\": \"\",\n\t\t\t\"purchase_order\": \"\",\n\t\t\t\"quantity\": \"\",\n\t\t\t\"unit\": \"\",\n\t\t\t\"unit_price\": \"\"\n\t\t}\n\t],\n\t\"net_amount\": \"\",\n\t\"payment_terms\": \"\",\n\t\"purchase_order\": \"\",\n\t\"receiver_address\": \"\",\n\t\"receiver_email\": \"\",\n\t\"receiver_name\": \"\",\n\t\"receiver_phone\": \"\",\n\t\"receiver_tax_id\": \"\",\n\t\"receiver_website\": \"\",\n\t\"remit_to_address\": \"\",\n\t\"remit_to_name\": \"\",\n\t\"ship_from_address\": \"\",\n\t\"ship_from_name\": \"\",\n\t\"ship_to_address\": \"\",\n\t\"ship_to_name\": \"\",\n\t\"supplier_address\": \"\",\n\t\"supplier_email\": \"\",\n\t\"supplier_iban\": \"\",\n\t\"supplier_name\": \"\",\n\t\"supplier_payment_ref\": \"\",\n\t\"supplier_phone\": \"\",\n\t\"supplier_registration\": \"\",\n\t\"supplier_tax_id\": \"\",\n\t\"supplier_website\": \"\",\n\t\"total_amount\": \"\",\n\t\"total_tax_amount\": \"\",\n\t\"vat\": [\n\t\t{\n\t\t\t\"amount\": \"\",\n\t\t\t\"category_code\": \"\",\n\t\t\t\"tax_amount\": \"\",\n\t\t\t\"tax_rate\": \"\",\n\t\t\t\"total_amount\": \"\"\n\t\t}\n\t]\n}\n\n- The JSON schema must be followed during the extraction.\n- The values must only include text found in the document\n- Do not normalize any entity value.\n- If an entity is not found in the document, set the entity value to null."
+                }
+            ]
+        }
+    ]
+}
