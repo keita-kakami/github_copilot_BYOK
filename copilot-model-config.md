@@ -22,10 +22,6 @@ GitHub Copilot Chat の BYOK モデルとして使うための設定です。プ
 > Model ID には付けません）。他のモデルも Vertex 側の実際の公開名と直接 API の名前が
 > 異なる場合があるので、新しいモデルを追加する際は必ず実送信で確認してください。
 
-> **本書は VS Code の Copilot Chat（UI）から使う手順**です。
-> コード（Copilot SDK）から BYOK モデルを使う場合は [`copilot-sdk-byok.md`](./copilot-sdk-byok.md) を参照してください。
-> どちらも同じプロキシを再利用します。
-
 ## 前提
 
 - `gcloud auth login` 済みで `gcloud auth print-access-token` が通ること
@@ -45,7 +41,6 @@ GitHub Copilot Chat の BYOK モデルとして使うための設定です。プ
 
 ```bash
 node install-vscode-model.mjs
-# or: npm run install-model
 ```
 
 ## 手順（VS Code UI で1件ずつ追加する場合）
@@ -171,8 +166,7 @@ UI やインストーラの代わりに `chatLanguageModels.json` に直接書�
 ### 新しい PC でのセットアップ手順
 
 1. **前提ソフトのインストール**
-   - Node.js（`^20.19.0` または `>=22.12.0` 推奨。Copilot SDK 経由で使わないならプロキシ自体は
-     Node 18+ でも動作）
+   - Node.js 18 以上（プロキシ・インストーラともに npm 依存ゼロ、`node` コマンドだけで動く）
    - Google Cloud CLI（`gcloud`）
 2. **このプロジェクトを配置**（git clone、または フォルダをそのままコピー）
 3. **GCP 認証**（自分のアカウントで、初回のみ）
@@ -185,7 +179,6 @@ UI やインストーラの代わりに `chatLanguageModels.json` に直接書�
 4. **VS Code にモデルを登録**（このファイル配下で実行）
    ```bash
    node install-vscode-model.mjs
-   # or: npm run install-model
    ```
    実行すると `chatLanguageModels.json` に `customendpoint / Vertex Proxy` エントリが
    追加（または更新）され、上表の4モデルがまとめて登録されます。他ベンダーの既存エントリは
@@ -194,8 +187,21 @@ UI やインストーラの代わりに `chatLanguageModels.json` に直接書�
    ```bash
    ./start-proxy.sh
    ```
-6. VS Code で **「Developer: Reload Window」** を実行 → モデルピッカーに4モデルが表示されます。
+6. **`chat.byokUtilityModelDefault` を設定**（VS Code の通常の `settings.json`。
+   コマンドパレット → 「基本設定: 設定を開く (JSON)」）:
+   ```json
+   "chat.byokUtilityModelDefault": "mainAgent"
+   ```
+   これが未設定（既定 `"none"`）だと、BYOK モデル選択時にチャットタイトル生成などの
+   補助タスクで `No utility model is configured for 'copilot-utility-small' ...` エラーになります。
+   `settings.json` は **Settings Sync で同期される**ため、Sync 済みならこの手順は不要な場合が
+   あります（要確認）。
+7. VS Code で **「Developer: Reload Window」** を実行 → モデルピッカーに4モデルが表示されます。
    各モデルで実際にメッセージを送って応答を確認してください。
+
+   > `ERR_CONNECTION_REFUSED` が出た場合はプロキシが停止しています（`./start-proxy.sh` を
+   > 再実行）。401 やトークンエラーが出た場合は `gcloud auth login` を再実行してください
+   > （社内ポリシーで定期的な再認証が必要になることがあります）。
 
 ### インストーラのカスタマイズ
 
